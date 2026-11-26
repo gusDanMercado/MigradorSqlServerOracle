@@ -7,6 +7,7 @@ dotnet build
 
 
 ORDEN RECOMENDADO PARA EJECUTAR LAS MIGRACIONES POR PRIMERAS (EJECUTAR UNA UNICA VEZ)
+dotnet run -- unidadesoperativas
 dotnet run -- localidades
 dotnet run -- plancuentas
 dotnet run -- categoriasiva

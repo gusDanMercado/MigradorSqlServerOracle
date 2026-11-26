@@ -377,7 +377,7 @@ try
                     break;
                 }
 
-                if (string.IsNullOrWhiteSpace(oracleConnection))
+                if (string.IsNullOrWhiteSpace(oracleOrigenConnection))
                 {
                     Log.Error(
                         "No se puede ejecutar la migración: falta la conexión a Oracle."
@@ -387,9 +387,34 @@ try
                 }
 
                 Log.Information(
-                    "Ejecutando migración LOCALIDADES -> LOCALIDADES."
+                    "Ejecutando migración UNIDADESOPERATIVAS -> UNIDADESOPERATIVASS."
                 );
 
+                var sqlServerDatabase =
+                    new SqlServerDatabase(sqlServerConnection);
+
+                var oracleOrigenDatabase =
+                    new OracleDatabase(oracleOrigenConnection);
+
+                var oracleDestinoDatabase =
+                    new OracleDatabase(oracleConnection);
+
+                // Probar Oracle origen
+                Log.Information("Probando conexión a Oracle origen...");
+
+                await oracleOrigenDatabase.ProbarConexionAsync();
+
+                Log.Information("Oracle origen: conexión correcta.");
+
+                // Ejecutar migración con las 3 conexiones
+                var migration =
+                    new UnidadesOperativasMigration(
+                        sqlServerDatabase,
+                        oracleOrigenDatabase,
+                        oracleDestinoDatabase
+                    );
+
+                /*
                 var sqlServerDatabase =
                     new SqlServerDatabase(sqlServerConnection);
 
@@ -401,6 +426,7 @@ try
                         //sqlServerDatabase,
                         oracleDatabase
                     );
+                */
 
                 await migration.EjecutarAsync();
 

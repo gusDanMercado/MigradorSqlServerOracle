@@ -284,7 +284,7 @@ private async Task<Dictionary<string, string?>> LeerCodigosLocalidadesSqlServerA
                     :CODIGOCORTO,
                     SYSDATE,
                     NULL,
-                    1,
+                    'fc7cc0b4-6bdc-4cd9-ac20-b34a78d1491a',
                     NULL
                 )
             """;

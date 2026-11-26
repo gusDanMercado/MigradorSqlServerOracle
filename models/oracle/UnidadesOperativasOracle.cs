@@ -2,7 +2,7 @@ namespace MigradorSqlServerOracle.Models.Oracle;
 
 public class UnidadesOperativasOracle
 {
-    public string DISTRITO { get; set; } = string.Empty;
+    public string DESC_UOP { get; set; } = string.Empty;
 
-    public string CODDISTRITO { get; set; } = string.Empty;
+    public string CODIGO_AM { get; set; } = string.Empty;
 }

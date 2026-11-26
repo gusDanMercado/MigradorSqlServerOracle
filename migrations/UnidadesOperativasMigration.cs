@@ -1,6 +1,8 @@
 using MigradorSqlServerOracle.Models.Oracle;
 using Serilog;
 
+using MigradorSqlServerOracle.Database.SqlServer;
+
 using OracleDb =
     MigradorSqlServerOracle.Database.Oracle.OracleDatabase;
 
@@ -10,12 +12,28 @@ namespace MigradorSqlServerOracle.Migrations;
 
 public class UnidadesOperativasMigration
 {
+    /*
     private readonly OracleDb _oracleDatabase;
 
     public UnidadesOperativasMigration(
         OracleDb oracleDatabase)
     {
         _oracleDatabase = oracleDatabase;
+    }
+    */
+
+    private readonly SqlServerDatabase _sqlServerDatabase;
+    private readonly OracleDb _oracleOrigen;
+    private readonly OracleDb _oracleDestino;
+
+    public UnidadesOperativasMigration(
+        SqlServerDatabase sqlServerDatabase,
+        OracleDb oracleOrigen,
+        OracleDb oracleDestino)
+    {
+        _sqlServerDatabase = sqlServerDatabase;
+        _oracleOrigen = oracleOrigen;
+        _oracleDestino = oracleDestino;
     }
 
     public async Task EjecutarAsync()
@@ -41,14 +59,21 @@ public class UnidadesOperativasMigration
         var resultado =
             new List<UnidadesOperativasOracle>();
 
+        /*
         await using var connection =
             _oracleDatabase.CrearConexion();
+        **/
+        await using var connection =
+            _oracleOrigen.CrearConexion();
 
         await connection.OpenAsync();
 
         const string sql = """
-            SELECT DISTINCT(CODDISTRITO), DISTRITO  
-            FROM MANTENIMIENTO.M_CENTROCOSTO
+            SELECT 
+                CODIGO_AM, 
+                DESC_UOP
+            FROM GESTION.UNIDADOPERATIVA
+            WHERE ID_UOP <= 51
         """;
 
         await using var command =
@@ -64,17 +89,17 @@ public class UnidadesOperativasMigration
             var UnidadesOperativas =
                 new UnidadesOperativasOracle
                 {
-                    CODDISTRITO =
-                        reader["CODDISTRITO"] == DBNull.Value
+                    CODIGO_AM =
+                        reader["CODIGO_AM"] == DBNull.Value
                             ? string.Empty
-                            : reader["CODDISTRITO"]
+                            : reader["CODIGO_AM"]
                                 .ToString()!
                                 .Trim(),
 
-                    DISTRITO =
-                        reader["DISTRITO"] == DBNull.Value
+                    DESC_UOP =
+                        reader["DESC_UOP"] == DBNull.Value
                             ? string.Empty
-                            : reader["DISTRITO"]
+                            : reader["DESC_UOP"]
                                 .ToString()!
                                 .Trim()                                                                
                 };
@@ -89,8 +114,12 @@ public class UnidadesOperativasMigration
         List<UnidadesOperativasOracle> UnidadesOperativas)
     {
         await using var connection =
-            _oracleDatabase.CrearConexion();
+            _oracleDestino.CrearConexion();
 
+        /*
+        await using var connection =
+            _oracleDatabase.CrearConexion();
+        */
         await connection.OpenAsync();
 
         using var transaction =
@@ -110,11 +139,11 @@ public class UnidadesOperativasMigration
                 )
                 VALUES
                 (
-                    :DISTRITO,
-                    :CODDISTRITO,
+                    :DESC_UOP,
+                    :CODIGO_AM,
                     SYSDATE,
                     NULL,
-                    1,
+                    'fc7cc0b4-6bdc-4cd9-ac20-b34a78d1491a',
                     NULL
                 )
             """;
@@ -132,29 +161,29 @@ public class UnidadesOperativasMigration
                 command.BindByName = true;
 
                 command.Parameters.Add(
-                    "DISTRITO",
+                    "DESC_UOP",
                     OracleDbType.NVarchar2
                 ).Value =
                     string.IsNullOrWhiteSpace(
-                        unidadoperativa.DISTRITO)
+                        unidadoperativa.DESC_UOP)
                         ? DBNull.Value
-                        : unidadoperativa.DISTRITO;
+                        : unidadoperativa.DESC_UOP;
 
                 command.Parameters.Add(
-                    "CODDISTRITO",
+                    "CODIGO_AM",
                     OracleDbType.NVarchar2
                 ).Value =
                     string.IsNullOrWhiteSpace(
-                        unidadoperativa.CODDISTRITO)
+                        unidadoperativa.CODIGO_AM)
                         ? DBNull.Value
-                        : unidadoperativa.CODDISTRITO;
+                        : unidadoperativa.CODIGO_AM;
 
                 await command.ExecuteNonQueryAsync();
 
                 Log.Information(
-                    "Unidad Operativa distrito {distrito} - {Descripcion} insertada.",
-                    unidadoperativa.DISTRITO,
-                    unidadoperativa.CODDISTRITO);
+                    "Unidad Operativa {DESC_UOP} - {Descripcion} insertada.",
+                    unidadoperativa.DESC_UOP,
+                    unidadoperativa.CODIGO_AM);
             }
 
             transaction.Commit();
